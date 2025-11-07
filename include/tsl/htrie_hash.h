@@ -1008,6 +1008,9 @@ class htrie_hash {
   template <class... ValueArgs>
   std::pair<iterator, bool> insert(const CharT* key, size_type key_size,
                                    ValueArgs&&... value_args) {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     if (key_size > max_key_size()) {
       throw std::length_error("Key is too long.");
     }
@@ -1034,6 +1037,9 @@ class htrie_hash {
   }
 
   size_type erase(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     auto it = find(key, key_size);
     if (it != end()) {
       erase(it);
@@ -1152,6 +1158,9 @@ class htrie_hash {
   }
 
   iterator find(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return end();
     }
@@ -1160,6 +1169,9 @@ class htrie_hash {
   }
 
   const_iterator find(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return cend();
     }
@@ -1181,6 +1193,9 @@ class htrie_hash {
 
   std::pair<prefix_iterator, prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      throw std::invalid_argument("prefix pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return std::make_pair(prefix_end(), prefix_end());
     }
@@ -1190,6 +1205,9 @@ class htrie_hash {
 
   std::pair<const_prefix_iterator, const_prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) const {
+    if (prefix == nullptr) {
+      throw std::invalid_argument("prefix pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return std::make_pair(prefix_cend(), prefix_cend());
     }
@@ -1198,6 +1216,9 @@ class htrie_hash {
   }
 
   iterator longest_prefix(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return end();
     }
@@ -1206,6 +1227,9 @@ class htrie_hash {
   }
 
   const_iterator longest_prefix(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      throw std::invalid_argument("key pointer cannot be null");
+    }
     if (m_root == nullptr) {
       return cend();
     }
