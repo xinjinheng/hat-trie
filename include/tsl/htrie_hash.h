@@ -39,6 +39,7 @@
 #include <utility>
 #include <vector>
 
+#include "htrie_exception.h"
 #include "array-hash/array_map.h"
 #include "array-hash/array_set.h"
 
@@ -57,8 +58,19 @@
 #include <string_view>
 #endif
 
+#ifndef HAT_TRIE_ENABLE_EXCEPTIONS
+#define HAT_TRIE_ENABLE_EXCEPTIONS 1
+#endif
+
 #ifdef TSL_DEBUG
 #define tsl_ht_assert(expr) assert(expr)
+#elif HAT_TRIE_ENABLE_EXCEPTIONS == 1
+#define tsl_ht_assert(expr) \
+    do { \
+        if (!(expr)) { \
+            TSL_HT_THROW_EXCEPTION(tsl::hat_trie_exception, "Assertion failed: " #expr); \
+        } \
+    } while (false)
 #else
 #define tsl_ht_assert(expr) (static_cast<void>(0))
 #endif
@@ -1008,8 +1020,16 @@ class htrie_hash {
   template <class... ValueArgs>
   std::pair<iterator, bool> insert(const CharT* key, size_type key_size,
                                    ValueArgs&&... value_args) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
+    if (key_size == 0) {
+      TSL_HT_THROW_EMPTY_KEY("Empty key provided.");
+    }
+    
     if (key_size > max_key_size()) {
-      throw std::length_error("Key is too long.");
+      TSL_HT_THROW_KEY_TOO_LONG("Key is too long.");
     }
 
     if (m_root == nullptr) {
@@ -1034,6 +1054,10 @@ class htrie_hash {
   }
 
   size_type erase(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     auto it = find(key, key_size);
     if (it != end()) {
       erase(it);
@@ -1044,6 +1068,10 @@ class htrie_hash {
   }
 
   size_type erase_prefix(const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return 0;
     }
@@ -1123,6 +1151,10 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   const U& at(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     auto it_find = find(key, key_size);
     if (it_find != cend()) {
       return it_find.value();
@@ -1135,6 +1167,10 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   U& access_operator(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     auto it_find = find(key, key_size);
     if (it_find != cend()) {
       return it_find.value();
@@ -1144,6 +1180,10 @@ class htrie_hash {
   }
 
   size_type count(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (find(key, key_size) != cend()) {
       return 1;
     } else {
@@ -1152,6 +1192,10 @@ class htrie_hash {
   }
 
   iterator find(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return end();
     }
@@ -1160,6 +1204,10 @@ class htrie_hash {
   }
 
   const_iterator find(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return cend();
     }
@@ -1169,18 +1217,30 @@ class htrie_hash {
 
   std::pair<iterator, iterator> equal_range(const CharT* key,
                                             size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     iterator it = find(key, key_size);
     return std::make_pair(it, (it == end()) ? it : std::next(it));
   }
 
   std::pair<const_iterator, const_iterator> equal_range(
       const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     const_iterator it = find(key, key_size);
     return std::make_pair(it, (it == cend()) ? it : std::next(it));
   }
 
   std::pair<prefix_iterator, prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return std::make_pair(prefix_end(), prefix_end());
     }
@@ -1190,6 +1250,10 @@ class htrie_hash {
 
   std::pair<const_prefix_iterator, const_prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) const {
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return std::make_pair(prefix_cend(), prefix_cend());
     }
@@ -1198,6 +1262,10 @@ class htrie_hash {
   }
 
   iterator longest_prefix(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return end();
     }
@@ -1206,6 +1274,10 @@ class htrie_hash {
   }
 
   const_iterator longest_prefix(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root == nullptr) {
       return cend();
     }
@@ -1215,6 +1287,10 @@ class htrie_hash {
 
   template <class F>
   void for_each_prefix_of(const CharT* key, size_type key_size, F&& visitor) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root != nullptr) {
       for_each_prefix_of_impl<iterator>(*m_root, key, key_size,
                                         std::forward<F>(visitor));
@@ -1224,6 +1300,10 @@ class htrie_hash {
   template <class F>
   void for_each_prefix_of(const CharT* key, size_type key_size,
                           F&& visitor) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    
     if (m_root != nullptr) {
       for_each_prefix_of_impl<const_iterator>(*m_root, key, key_size,
                                               std::forward<F>(visitor));
