@@ -148,7 +148,10 @@ class htrie_set {
     return m_ht.insert(key.data(), key.size());
   }
 #else
-  std::pair<iterator, bool> insert(const CharT* key) {
+  std::pair<iterator, bool> insert(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.insert(key, std::strlen(key));
   }
 
@@ -183,7 +186,10 @@ class htrie_set {
     return m_ht.insert(key.data(), key.size());
   }
 #else
-  std::pair<iterator, bool> emplace(const CharT* key) {
+  std::pair<iterator, bool> emplace(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.insert(key, std::strlen(key));
   }
 
@@ -205,7 +211,10 @@ class htrie_set {
     return m_ht.erase(key.data(), key.size());
   }
 #else
-  size_type erase(const CharT* key) {
+  size_type erase(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.erase(key, std::strlen(key));
   }
 
@@ -232,7 +241,10 @@ class htrie_set {
   /**
    * @copydoc erase_prefix_ks(const CharT* prefix, size_type prefix_size)
    */
-  size_type erase_prefix(const CharT* prefix) {
+  size_type erase_prefix(const CharT* prefix) { 
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
     return m_ht.erase_prefix(prefix, std::strlen(prefix));
   }
 
@@ -257,7 +269,10 @@ class htrie_set {
     return m_ht.count(key.data(), key.size());
   }
 #else
-  size_type count(const CharT* key) const {
+  size_type count(const CharT* key) const { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.count(key, std::strlen(key));
   }
   size_type count(const std::basic_string<CharT>& key) const {
@@ -281,9 +296,17 @@ class htrie_set {
     return m_ht.find(key.data(), key.size());
   }
 #else
-  iterator find(const CharT* key) { return m_ht.find(key, std::strlen(key)); }
+  iterator find(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
+    return m_ht.find(key, std::strlen(key)); 
+  }
 
-  const_iterator find(const CharT* key) const {
+  const_iterator find(const CharT* key) const { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.find(key, std::strlen(key));
   }
 
@@ -316,12 +339,18 @@ class htrie_set {
     return m_ht.equal_range(key.data(), key.size());
   }
 #else
-  std::pair<iterator, iterator> equal_range(const CharT* key) {
+  std::pair<iterator, iterator> equal_range(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.equal_range(key, std::strlen(key));
   }
 
   std::pair<const_iterator, const_iterator> equal_range(
-      const CharT* key) const {
+      const CharT* key) const { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.equal_range(key, std::strlen(key));
   }
 
@@ -374,7 +403,10 @@ class htrie_set {
    * @copydoc equal_prefix_range_ks(const CharT* prefix, size_type prefix_size)
    */
   std::pair<prefix_iterator, prefix_iterator> equal_prefix_range(
-      const CharT* prefix) {
+      const CharT* prefix) { 
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
     return m_ht.equal_prefix_range(prefix, std::strlen(prefix));
   }
 
@@ -382,7 +414,10 @@ class htrie_set {
    * @copydoc equal_prefix_range_ks(const CharT* prefix, size_type prefix_size)
    */
   std::pair<const_prefix_iterator, const_prefix_iterator> equal_prefix_range(
-      const CharT* prefix) const {
+      const CharT* prefix) const { 
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null prefix pointer provided.");
+    }
     return m_ht.equal_prefix_range(prefix, std::strlen(prefix));
   }
 
@@ -447,14 +482,20 @@ class htrie_set {
   /**
    * @copydoc longest_prefix_ks(const CharT* key, size_type key_size)
    */
-  iterator longest_prefix(const CharT* key) {
+  iterator longest_prefix(const CharT* key) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.longest_prefix(key, std::strlen(key));
   }
 
   /**
    * @copydoc longest_prefix_ks(const CharT* key, size_type key_size)
    */
-  const_iterator longest_prefix(const CharT* key) const {
+  const_iterator longest_prefix(const CharT* key) const { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.longest_prefix(key, std::strlen(key));
   }
 
@@ -533,7 +574,10 @@ class htrie_set {
    * @copydoc for_each_prefix_of_ks(const CharT*, size_type, F&&)
    */
   template <typename F>
-  void for_each_prefix_of(const CharT* key, F&& visitor) {
+  void for_each_prefix_of(const CharT* key, F&& visitor) { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.for_each_prefix_of(key, std::strlen(key),
                                    std::forward<F>(visitor));
   }
@@ -542,7 +586,10 @@ class htrie_set {
    * @copydoc for_each_prefix_of_ks(const CharT*, size_type, F&&)
    */
   template <typename F>
-  void for_each_prefix_of(const CharT* key, F&& visitor) const {
+  void for_each_prefix_of(const CharT* key, F&& visitor) const { 
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Null key pointer provided.");
+    }
     return m_ht.for_each_prefix_of(key, std::strlen(key),
                                    std::forward<F>(visitor));
   }
