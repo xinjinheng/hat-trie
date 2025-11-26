@@ -63,7 +63,109 @@
 #define tsl_ht_assert(expr) (static_cast<void>(0))
 #endif
 
+// Exception handling configuration
+#ifndef HAT_TRIE_ENABLE_EXCEPTIONS
+#define HAT_TRIE_ENABLE_EXCEPTIONS 1
+#endif
+
 namespace tsl {
+
+namespace detail_htrie_hash {
+
+/**
+ * Base exception class for all hat-trie exceptions.
+ */
+class hat_trie_exception : public std::exception {
+public:
+    hat_trie_exception(int error_code, const char* message, const char* file, int line)
+        : m_error_code(error_code), m_message(message), m_file(file), m_line(line) {}
+    
+    const char* what() const noexcept override {
+        return m_message;
+    }
+    
+    int error_code() const noexcept {
+        return m_error_code;
+    }
+    
+    const char* file() const noexcept {
+        return m_file;
+    }
+    
+    int line() const noexcept {
+        return m_line;
+    }
+    
+private:
+    int m_error_code;
+    const char* m_message;
+    const char* m_file;
+    int m_line;
+};
+
+/**
+ * Exception thrown when a null pointer is encountered.
+ */
+class nullptr_exception : public hat_trie_exception {
+public:
+    nullptr_exception(const char* message, const char* file, int line)
+        : hat_trie_exception(1, message, file, line) {}
+};
+
+/**
+ * Exception thrown during serialization/deserialization operations.
+ */
+class serialization_exception : public hat_trie_exception {
+public:
+    serialization_exception(int error_code, const char* message, const char* file, int line)
+        : hat_trie_exception(error_code, message, file, line) {}
+};
+
+/**
+ * Exception thrown when a memory allocation fails or memory limits are exceeded.
+ */
+class memory_exception : public hat_trie_exception {
+public:
+    memory_exception(int error_code, const char* message, const char* file, int line)
+        : hat_trie_exception(error_code, message, file, line) {}
+};
+
+/**
+ * Exception thrown when an invalid iterator operation is performed.
+ */
+class iterator_exception : public hat_trie_exception {
+public:
+    iterator_exception(const char* message, const char* file, int line)
+        : hat_trie_exception(4, message, file, line) {}
+};
+
+/**
+ * Exception thrown when an invalid key is provided or key limits are exceeded.
+ */
+class key_exception : public hat_trie_exception {
+public:
+    key_exception(int error_code, const char* message, const char* file, int line)
+        : hat_trie_exception(error_code, message, file, line) {}
+};
+
+// Exception macros
+#if HAT_TRIE_ENABLE_EXCEPTIONS
+#define TSL_HT_THROW_NULLPTR(msg) throw tsl::detail_htrie_hash::nullptr_exception(msg, __FILE__, __LINE__)
+#define TSL_HT_THROW_SERIALIZATION(code, msg) throw tsl::detail_htrie_hash::serialization_exception(code, msg, __FILE__, __LINE__)
+#define TSL_HT_THROW_MEMORY(code, msg) throw tsl::detail_htrie_hash::memory_exception(code, msg, __FILE__, __LINE__)
+#define TSL_HT_THROW_ITERATOR(msg) throw tsl::detail_htrie_hash::iterator_exception(msg, __FILE__, __LINE__)
+#define TSL_HT_THROW_KEY(code, msg) throw tsl::detail_htrie_hash::key_exception(code, msg, __FILE__, __LINE__)
+#define TSL_HT_THROW(msg) throw std::runtime_error(msg)
+#else
+#define TSL_HT_THROW_NULLPTR(msg) tsl_ht_assert(false && msg)
+#define TSL_HT_THROW_SERIALIZATION(code, msg) tsl_ht_assert(false && msg)
+#define TSL_HT_THROW_MEMORY(code, msg) tsl_ht_assert(false && msg)
+#define TSL_HT_THROW_ITERATOR(msg) tsl_ht_assert(false && msg)
+#define TSL_HT_THROW_KEY(code, msg) tsl_ht_assert(false && msg)
+#define TSL_HT_THROW(msg) tsl_ht_assert(false && msg)
+#endif
+
+} // namespace detail_htrie_hash
 
 namespace detail_htrie_hash {
 
@@ -621,6 +723,10 @@ class htrie_hash {
     htrie_hash_iterator& operator=(htrie_hash_iterator&& other) = default;
 
     void key(std::basic_string<CharT>& key_buffer_out) const {
+      if (m_current_trie_node == nullptr && m_current_hash_node == nullptr) {
+        TSL_HT_THROW_ITERATOR("Iterator is invalid.");
+      }
+
       key_buffer_out.clear();
 
       trie_node_type* tnode = m_current_trie_node;
@@ -652,6 +758,10 @@ class htrie_hash {
     template <class U = T,
               typename std::enable_if<has_value<U>::value>::type* = nullptr>
     reference value() const {
+      if (m_current_trie_node == nullptr && m_current_hash_node == nullptr) {
+        TSL_HT_THROW_ITERATOR("Iterator is invalid.");
+      }
+
       if (this->m_read_trie_node_value) {
         tsl_ht_assert(this->m_current_trie_node != nullptr);
         tsl_ht_assert(this->m_current_trie_node->val_node() != nullptr);
@@ -675,6 +785,10 @@ class htrie_hash {
     }
 
     htrie_hash_iterator& operator++() {
+      if (m_current_trie_node == nullptr && m_current_hash_node == nullptr) {
+        TSL_HT_THROW_ITERATOR("Iterator is invalid.");
+      }
+
       if (m_read_trie_node_value) {
         tsl_ht_assert(m_current_trie_node != nullptr);
 
@@ -1006,10 +1120,12 @@ class htrie_hash {
   }
 
   template <class... ValueArgs>
-  std::pair<iterator, bool> insert(const CharT* key, size_type key_size,
-                                   ValueArgs&&... value_args) {
+  std::pair<iterator, bool> insert(const CharT* key, size_type key_size, ValueArgs&&... value_args) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Key cannot be null.");
+    }
     if (key_size > max_key_size()) {
-      throw std::length_error("Key is too long.");
+      TSL_HT_THROW_KEY(1, "Key is too long.");
     }
 
     if (m_root == nullptr) {
@@ -1034,6 +1150,9 @@ class htrie_hash {
   }
 
   size_type erase(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Key cannot be null.");
+    }
     auto it = find(key, key_size);
     if (it != end()) {
       erase(it);
@@ -1044,6 +1163,9 @@ class htrie_hash {
   }
 
   size_type erase_prefix(const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      TSL_HT_THROW_NULLPTR("Prefix cannot be null.");
+    }
     if (m_root == nullptr) {
       return 0;
     }
@@ -1135,6 +1257,9 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   U& access_operator(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Key cannot be null.");
+    }
     auto it_find = find(key, key_size);
     if (it_find != cend()) {
       return it_find.value();
@@ -1152,6 +1277,9 @@ class htrie_hash {
   }
 
   iterator find(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Key cannot be null.");
+    }
     if (m_root == nullptr) {
       return end();
     }
@@ -1160,6 +1288,9 @@ class htrie_hash {
   }
 
   const_iterator find(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      TSL_HT_THROW_NULLPTR("Key cannot be null.");
+    }
     if (m_root == nullptr) {
       return cend();
     }
@@ -2008,9 +2139,7 @@ class htrie_hash {
     // For now we only have one version of the serialization protocol.
     // If it doesn't match there is a problem with the file.
     if (version != SERIALIZATION_PROTOCOL_VERSION) {
-      throw std::runtime_error(
-          "Can't deserialize the htrie_map/set. The protocol version header is "
-          "invalid.");
+      TSL_HT_THROW_SERIALIZATION(1, "Can't deserialize the htrie_map/set. The protocol version header is invalid.");
     }
 
     const slz_size_type nb_elements =
@@ -2072,7 +2201,7 @@ class htrie_hash {
           current_node->set_child(str_buffer[str_size - 1], std::move(hnode));
         }
       } else {
-        throw std::runtime_error("Unknown deserialized node type.");
+        TSL_HT_THROW_SERIALIZATION(2, "Unknown deserialized node type.");
       }
     }
 
