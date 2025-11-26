@@ -41,6 +41,7 @@
 
 #include "array-hash/array_map.h"
 #include "array-hash/array_set.h"
+#include "htrie_exceptions.h"
 
 /*
  * __has_include is a bit useless
@@ -649,15 +650,19 @@ class htrie_hash {
       return key_buffer;
     }
 
-    template <class U = T,
+    template <class U = T, 
               typename std::enable_if<has_value<U>::value>::type* = nullptr>
     reference value() const {
       if (this->m_read_trie_node_value) {
-        tsl_ht_assert(this->m_current_trie_node != nullptr);
-        tsl_ht_assert(this->m_current_trie_node->val_node() != nullptr);
+        if (this->m_current_trie_node == nullptr || this->m_current_trie_node->val_node() == nullptr) {
+          throw iterator_exception("Invalid iterator: trying to access value of an invalid or end iterator");
+        }
 
         return this->m_current_trie_node->val_node()->m_value;
       } else {
+        if (this->m_current_hash_node == nullptr || this->m_array_hash_iterator == this->m_array_hash_end_iterator) {
+          throw iterator_exception("Invalid iterator: trying to access value of an invalid or end iterator");
+        }
         return this->m_array_hash_iterator.value();
       }
     }
@@ -676,7 +681,9 @@ class htrie_hash {
 
     htrie_hash_iterator& operator++() {
       if (m_read_trie_node_value) {
-        tsl_ht_assert(m_current_trie_node != nullptr);
+        if (m_current_trie_node == nullptr) {
+          throw iterator_exception("Invalid iterator: trying to increment an invalid or end iterator");
+        }
 
         m_read_trie_node_value = false;
 
@@ -692,16 +699,21 @@ class htrie_hash {
           set_as_end_iterator();
         }
       } else {
-        ++m_array_hash_iterator;
-        if (m_array_hash_iterator != m_array_hash_end_iterator) {
-          filter_prefix();
-        }
-        // End of the road, set the iterator as an end node.
-        else if (m_current_trie_node == nullptr) {
-          set_as_end_iterator();
+        if (m_current_hash_node == nullptr || m_array_hash_iterator == m_array_hash_end_iterator) {
+          if (m_current_trie_node == nullptr) {
+            throw iterator_exception("Invalid iterator: trying to increment an invalid or end iterator");
+          }
         } else {
-          tsl_ht_assert(m_current_hash_node != nullptr);
-          set_next_node_ascending(*m_current_hash_node);
+          ++m_array_hash_iterator;
+          if (m_array_hash_iterator != m_array_hash_end_iterator) {
+            filter_prefix();
+          }
+          // End of the road, set the iterator as an end node.
+          else if (m_current_trie_node == nullptr) {
+            set_as_end_iterator();
+          } else {
+            set_next_node_ascending(*m_current_hash_node);
+          }
         }
       }
 
@@ -1008,8 +1020,11 @@ class htrie_hash {
   template <class... ValueArgs>
   std::pair<iterator, bool> insert(const CharT* key, size_type key_size,
                                    ValueArgs&&... value_args) {
+    if (key == nullptr) {
+      HAT_TRIE_THROW_EXCEPTION(nullptr_exception, "Key is null pointer.");
+    }
     if (key_size > max_key_size()) {
-      throw std::length_error("Key is too long.");
+      HAT_TRIE_THROW_EXCEPTION(key_exception, "Key is too long.");
     }
 
     if (m_root == nullptr) {
@@ -1034,6 +1049,9 @@ class htrie_hash {
   }
 
   size_type erase(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      return 0;
+    }
     auto it = find(key, key_size);
     if (it != end()) {
       erase(it);
@@ -1044,6 +1062,9 @@ class htrie_hash {
   }
 
   size_type erase_prefix(const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      return 0;
+    }
     if (m_root == nullptr) {
       return 0;
     }
@@ -1116,6 +1137,9 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   U& at(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      HAT_TRIE_THROW_EXCEPTION(nullptr_exception, "Key is null pointer.");
+    }
     return const_cast<U&>(
         static_cast<const htrie_hash*>(this)->at(key, key_size));
   }
@@ -1123,6 +1147,9 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   const U& at(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      HAT_TRIE_THROW_EXCEPTION(nullptr_exception, "Key is null pointer.");
+    }
     auto it_find = find(key, key_size);
     if (it_find != cend()) {
       return it_find.value();
@@ -1135,6 +1162,9 @@ class htrie_hash {
   template <class U = T,
             typename std::enable_if<has_value<U>::value>::type* = nullptr>
   U& access_operator(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      HAT_TRIE_THROW_EXCEPTION(nullptr_exception, "Key is null pointer.");
+    }
     auto it_find = find(key, key_size);
     if (it_find != cend()) {
       return it_find.value();
@@ -1152,6 +1182,9 @@ class htrie_hash {
   }
 
   iterator find(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      return end();
+    }
     if (m_root == nullptr) {
       return end();
     }
@@ -1160,6 +1193,9 @@ class htrie_hash {
   }
 
   const_iterator find(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      return cend();
+    }
     if (m_root == nullptr) {
       return cend();
     }
@@ -1181,6 +1217,9 @@ class htrie_hash {
 
   std::pair<prefix_iterator, prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) {
+    if (prefix == nullptr) {
+      return std::make_pair(prefix_end(), prefix_end());
+    }
     if (m_root == nullptr) {
       return std::make_pair(prefix_end(), prefix_end());
     }
@@ -1190,6 +1229,9 @@ class htrie_hash {
 
   std::pair<const_prefix_iterator, const_prefix_iterator> equal_prefix_range(
       const CharT* prefix, size_type prefix_size) const {
+    if (prefix == nullptr) {
+      return std::make_pair(prefix_cend(), prefix_cend());
+    }
     if (m_root == nullptr) {
       return std::make_pair(prefix_cend(), prefix_cend());
     }
@@ -1198,6 +1240,9 @@ class htrie_hash {
   }
 
   iterator longest_prefix(const CharT* key, size_type key_size) {
+    if (key == nullptr) {
+      return end();
+    }
     if (m_root == nullptr) {
       return end();
     }
@@ -1206,6 +1251,9 @@ class htrie_hash {
   }
 
   const_iterator longest_prefix(const CharT* key, size_type key_size) const {
+    if (key == nullptr) {
+      return cend();
+    }
     if (m_root == nullptr) {
       return cend();
     }
@@ -1215,6 +1263,9 @@ class htrie_hash {
 
   template <class F>
   void for_each_prefix_of(const CharT* key, size_type key_size, F&& visitor) {
+    if (key == nullptr) {
+      return;
+    }
     if (m_root != nullptr) {
       for_each_prefix_of_impl<iterator>(*m_root, key, key_size,
                                         std::forward<F>(visitor));
@@ -1224,6 +1275,9 @@ class htrie_hash {
   template <class F>
   void for_each_prefix_of(const CharT* key, size_type key_size,
                           F&& visitor) const {
+    if (key == nullptr) {
+      return;
+    }
     if (m_root != nullptr) {
       for_each_prefix_of_impl<const_iterator>(*m_root, key, key_size,
                                               std::forward<F>(visitor));
@@ -2008,7 +2062,7 @@ class htrie_hash {
     // For now we only have one version of the serialization protocol.
     // If it doesn't match there is a problem with the file.
     if (version != SERIALIZATION_PROTOCOL_VERSION) {
-      throw std::runtime_error(
+      throw data_integrity_exception(
           "Can't deserialize the htrie_map/set. The protocol version header is "
           "invalid.");
     }
@@ -2072,7 +2126,7 @@ class htrie_hash {
           current_node->set_child(str_buffer[str_size - 1], std::move(hnode));
         }
       } else {
-        throw std::runtime_error("Unknown deserialized node type.");
+        throw data_integrity_exception("Unknown deserialized node type.");
       }
     }
 
@@ -2129,7 +2183,11 @@ class htrie_hash {
   // C++14 (we need to support C++11).
   template <typename U, typename... Args>
   static std::unique_ptr<U> make_unique(Args&&... args) {
-    return std::unique_ptr<U>(new U(std::forward<Args>(args)...));
+    U* ptr = new (std::nothrow) U(std::forward<Args>(args)...);
+    if (ptr == nullptr) {
+      throw memory_exception("Memory allocation failed");
+    }
+    return std::unique_ptr<U>(ptr);
   }
 
  public:
